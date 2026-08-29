@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  wellness-coach:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sapphire-wellness-coach
+    ports:
+      - "8004:8004"
+    environment:
+      # OpenAI Configuration (required — service fails to start without OPENAI_API_KEY)
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_MODEL=gpt-4o-mini
+      
+      # FastAPI Configuration
+      - API_HOST=0.0.0.0
+      - API_PORT=8004
+      
+      # CORS Configuration
+      - FRONTEND_URL=http://localhost:5173
+      
+      # Knowledge Agent Configuration
+      # Use host.docker.internal to access services on host machine
+      # This overrides the URL from the agent card (which may contain 0.0.0.0)
+      - KNOWLEDGE_AGENT_URL=http://host.docker.internal:10001
+    
+    # Use host network mode on Linux for easier access to host services
+    # network_mode: host  # Uncomment on Linux
+    
+    # On Windows/Mac, use extra_hosts to access host services
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+networks:
+  default:
+    name: wellness-network
+
+# Made with Bob
